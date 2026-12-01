@@ -37,8 +37,8 @@ function HomePage({
       animationFrame = window.requestAnimationFrame(() => {
         animationFrame = 0;
         const offset = Math.min(
-          120,
-          Math.max(0, -hero.getBoundingClientRect().top * 0.18),
+          280,
+          Math.max(0, -hero.getBoundingClientRect().top * 0.55),
         );
         hero.style.setProperty("--hero-parallax-offset", `${offset}px`);
       });

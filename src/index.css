@@ -98,9 +98,9 @@ button {
 }
 
 .home-hero::before {
-  inset: -18% 0;
+  inset: -40% 0;
   z-index: -2;
-  background: url("/images/hystera-hero.png") 40% 30% / 465% auto no-repeat;
+  background: url("/images/hystera-hero.png") 40% 0% / 465% auto no-repeat;
   transform: translate3d(0, var(--hero-parallax-offset, 0px), 0);
   will-change: transform;
 }
