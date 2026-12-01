@@ -22,7 +22,7 @@ function SiteHeader({
         >
           <img
             alt=""
-            className="block h-9 w-28 object-contain object-left"
+            className="block h-[52px] w-[172px] object-cover"
             src="/images/hystera-logo.webp"
           />
           <span className="font-ui block text-[9px] uppercase leading-3 tracking-[0.17em] opacity-50">
