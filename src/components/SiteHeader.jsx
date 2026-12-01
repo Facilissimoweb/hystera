@@ -41,10 +41,10 @@ function SiteHeader({
 
   return (
     <header className="site-header sticky top-0 z-30 border-b border-[var(--border)] transition-colors duration-300">
-      <div className="mx-auto flex min-h-[65px] max-w-md items-center justify-between px-5">
+      <div className="mx-auto flex min-h-[65px] max-w-md items-center justify-between px-5 pb-3">
         <button
           aria-label="HYSTERA, torna alla Home"
-          className="rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+          className="flex flex-col items-start rounded-sm p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
           onClick={onHome}
           type="button"
         >
