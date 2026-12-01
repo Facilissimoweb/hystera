@@ -1,20 +1,146 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import AuthenticationPage from "./components/AuthenticationPage.jsx";
 import HomePage from "./components/HomePage.jsx";
+import MyNotebook from "./components/MyNotebook.jsx";
 import PhaseTabs from "./components/PhaseTabs.jsx";
 import ReadingView from "./components/ReadingView.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
 import WritingCard from "./components/WritingCard.jsx";
 import WritingSheet from "./components/WritingSheet.jsx";
-import { initialWritings, phases } from "./data/writings.js";
+import { phases } from "./data/writings.js";
+import { getErrorMessage } from "./lib/errorMessage.js";
+import { supabase } from "./lib/supabase.js";
+import { mapWritingRow } from "./lib/writings.js";
 
 function App() {
   const [activePhase, setActivePhase] = useState("Nigredo");
-  const [writings, setWritings] = useState(initialWritings);
+  const [publicWritings, setPublicWritings] = useState([]);
+  const [myWritings, setMyWritings] = useState([]);
   const [selectedWriting, setSelectedWriting] = useState(null);
+  const [session, setSession] = useState(null);
+  const [isLoadingSession, setIsLoadingSession] = useState(true);
+  const [isLoadingPublic, setIsLoadingPublic] = useState(true);
+  const [isLoadingNotebook, setIsLoadingNotebook] = useState(false);
+  const [feedError, setFeedError] = useState("");
+  const [notebookError, setNotebookError] = useState("");
+  const [appError, setAppError] = useState("");
+  const [busyWritingId, setBusyWritingId] = useState("");
   const [view, setView] = useState("home");
   const [returnView, setReturnView] = useState("home");
+  const [authIntent, setAuthIntent] = useState("");
 
-  const visibleWritings = writings.filter(
+  useEffect(() => {
+    let isMounted = true;
+    let receivedAuthEvent = false;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      receivedAuthEvent = true;
+      setSession(nextSession);
+      setIsLoadingSession(false);
+      if (!nextSession) setMyWritings([]);
+    });
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!isMounted) return;
+        if (error) setAppError(error.message);
+        if (!receivedAuthEvent) setSession(data.session);
+        setIsLoadingSession(false);
+      })
+      .catch((error) => {
+        if (!isMounted) return;
+        setAppError(
+          getErrorMessage(
+            error,
+            "Non è stato possibile verificare l’accesso.",
+          ),
+        );
+        setIsLoadingSession(false);
+      });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const loadPublicWritings = useCallback(async () => {
+    setIsLoadingPublic(true);
+    setFeedError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("writings")
+        .select(
+          "id, user_id, author_name, phase, title, content, is_public, created_at",
+        )
+        .eq("is_public", true)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setPublicWritings(data.map(mapWritingRow));
+    } catch (error) {
+      setFeedError(
+        getErrorMessage(
+          error,
+          "Non è stato possibile caricare gli scritti pubblici.",
+        ),
+      );
+    } finally {
+      setIsLoadingPublic(false);
+    }
+  }, []);
+
+  const loadNotebook = useCallback(async () => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    setIsLoadingNotebook(true);
+    setNotebookError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("writings")
+        .select(
+          "id, user_id, author_name, phase, title, content, is_public, created_at",
+        )
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setMyWritings(data.map(mapWritingRow));
+    } catch (error) {
+      setNotebookError(
+        getErrorMessage(
+          error,
+          "Non è stato possibile caricare il tuo Quaderno.",
+        ),
+      );
+    } finally {
+      setIsLoadingNotebook(false);
+    }
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    loadPublicWritings();
+  }, [loadPublicWritings]);
+
+  useEffect(() => {
+    if (view === "notebook" && session) loadNotebook();
+  }, [loadNotebook, session, view]);
+
+  useEffect(() => {
+    if (session) return;
+    if (view === "notebook" || view === "writing") setView("home");
+    if (view === "reading" && selectedWriting && !selectedWriting.isPublic) {
+      setSelectedWriting(null);
+      setView("home");
+    }
+  }, [selectedWriting, session, view]);
+
+  const visibleWritings = publicWritings.filter(
     (writing) => writing.fase === activePhase,
   );
 
@@ -23,26 +149,206 @@ function App() {
     setView("feed");
   }
 
+  function openSignIn() {
+    setReturnView(view);
+    setAuthIntent("");
+    setView("auth");
+  }
+
   function openWriting() {
-    setReturnView(view === "home" ? "home" : "feed");
+    setReturnView(view);
+    if (!session) {
+      setAuthIntent("write");
+      setView("auth");
+      return;
+    }
+    setAuthIntent("");
     setView("writing");
   }
 
   function openReading(writing) {
-    setReturnView(view === "home" ? "home" : "feed");
+    setReturnView(view);
     setSelectedWriting(writing);
+    setActivePhase(writing.fase);
     setView("reading");
   }
 
-  function publishWriting(writing) {
-    setWritings((currentWritings) => [writing, ...currentWritings]);
-    setActivePhase(writing.fase);
-    setView("feed");
+  function openNotebook() {
+    if (!session) {
+      openSignIn();
+      return;
+    }
+    setReturnView(view);
+    setView("notebook");
   }
 
-  function goHome() {
-    setSelectedWriting(null);
-    setView("home");
+  function handleAuthenticated(nextSession) {
+    setSession(nextSession);
+    setView(authIntent === "write" ? "writing" : returnView);
+    setAuthIntent("");
+    setAppError("");
+  }
+
+  async function publishWriting(writing) {
+    if (!session?.user) {
+      setAuthIntent("write");
+      setReturnView(view);
+      setView("auth");
+      return;
+    }
+
+    setAppError("");
+    try {
+      const { data, error } = await supabase
+        .from("writings")
+        .insert({
+          user_id: session.user.id,
+          author_name: writing.authorName,
+          phase: writing.phase,
+          title: writing.title,
+          content: writing.content,
+          is_public: writing.isPublic,
+        })
+        .select(
+          "id, user_id, author_name, phase, title, content, is_public, created_at",
+        )
+        .single();
+
+      if (error) throw error;
+
+      const savedWriting = mapWritingRow(data);
+      setMyWritings((currentWritings) => [
+        savedWriting,
+        ...currentWritings.filter((item) => item.id !== savedWriting.id),
+      ]);
+      setActivePhase(savedWriting.fase);
+
+      if (savedWriting.isPublic) {
+        setPublicWritings((currentWritings) =>
+          [
+            savedWriting,
+            ...currentWritings.filter((item) => item.id !== savedWriting.id),
+          ].sort((first, second) =>
+            second.createdAt.localeCompare(first.createdAt),
+          ),
+        );
+        setView("feed");
+      } else {
+        setView("notebook");
+      }
+    } catch (error) {
+      setAppError(
+        getErrorMessage(error, "Non è stato possibile salvare lo scritto."),
+      );
+    }
+  }
+
+  async function toggleWritingVisibility(writing) {
+    if (!session?.user || busyWritingId) return;
+    setBusyWritingId(writing.id);
+    setAppError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("writings")
+        .update({ is_public: !writing.isPublic })
+        .eq("id", writing.id)
+        .eq("user_id", session.user.id)
+        .select(
+          "id, user_id, author_name, phase, title, content, is_public, created_at",
+        )
+        .single();
+
+      if (error) throw error;
+      const updatedWriting = mapWritingRow(data);
+
+      setMyWritings((currentWritings) =>
+        currentWritings.map((item) =>
+          item.id === updatedWriting.id ? updatedWriting : item,
+        ),
+      );
+      setPublicWritings((currentWritings) => {
+        const remaining = currentWritings.filter(
+          (item) => item.id !== updatedWriting.id,
+        );
+        return updatedWriting.isPublic
+          ? [updatedWriting, ...remaining].sort((first, second) =>
+              second.createdAt.localeCompare(first.createdAt),
+            )
+          : remaining;
+      });
+      setSelectedWriting((currentWriting) =>
+        currentWriting?.id === updatedWriting.id
+          ? updatedWriting
+          : currentWriting,
+      );
+    } catch (error) {
+      setAppError(
+        getErrorMessage(error, "Non è stato possibile cambiare la visibilità."),
+      );
+    } finally {
+      setBusyWritingId("");
+    }
+  }
+
+  async function deleteWriting(writing) {
+    if (
+      !session?.user ||
+      !window.confirm(
+        `Vuoi eliminare “${writing.titolo}”? Questa azione è definitiva.`,
+      )
+    ) {
+      return;
+    }
+
+    setAppError("");
+    try {
+      const { error } = await supabase
+        .from("writings")
+        .delete()
+        .eq("id", writing.id)
+        .eq("user_id", session.user.id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      setMyWritings((currentWritings) =>
+        currentWritings.filter((item) => item.id !== writing.id),
+      );
+      setPublicWritings((currentWritings) =>
+        currentWritings.filter((item) => item.id !== writing.id),
+      );
+      if (selectedWriting?.id === writing.id) {
+        setSelectedWriting(null);
+        setView(returnView);
+      }
+    } catch (error) {
+      setAppError(
+        getErrorMessage(error, "Non è stato possibile eliminare lo scritto."),
+      );
+    }
+  }
+
+  async function signOut() {
+    setAppError("");
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+
+      setSelectedWriting(null);
+      setSession(null);
+      setMyWritings([]);
+      setView("home");
+    } catch (error) {
+      setAppError(
+        getErrorMessage(error, "Non è stato possibile uscire dall’account."),
+      );
+    }
+  }
+
+  function retryNotebookLoad() {
+    loadNotebook();
   }
 
   return (
@@ -51,33 +357,88 @@ function App() {
       data-home={view === "home"}
       data-phase={activePhase}
     >
-      <SiteHeader onExplore={() => openFeed()} onHome={goHome} />
+      <SiteHeader
+        isLoadingSession={isLoadingSession}
+        onExplore={() => openFeed()}
+        onHome={() => {
+          setSelectedWriting(null);
+          setView("home");
+        }}
+        onMyNotebook={openNotebook}
+        onSignIn={openSignIn}
+        onSignOut={signOut}
+        session={session}
+        showAccountActions={view !== "auth"}
+      />
+
+      {appError && (
+        <div
+          className="mx-auto mt-4 max-w-md px-5"
+          role="alert"
+          aria-live="assertive"
+        >
+          <p className="font-ui rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs leading-5 text-red-200">
+            {appError}
+          </p>
+        </div>
+      )}
 
       {view === "home" && (
         <HomePage
           activePhase={activePhase}
+          feedError={feedError}
+          isLoadingPublic={isLoadingPublic}
           onExplore={openFeed}
           onPhaseChange={setActivePhase}
           onRead={openReading}
+          onRetry={loadPublicWritings}
           onWrite={openWriting}
-          writings={writings}
+          writings={publicWritings}
+        />
+      )}
+
+      {view === "auth" && (
+        <AuthenticationPage
+          onAuthenticated={handleAuthenticated}
+          onBack={() => setView(returnView)}
+        />
+      )}
+
+      {view === "notebook" && session && (
+        <MyNotebook
+          busyWritingId={busyWritingId}
+          error={notebookError}
+          isLoading={isLoadingNotebook}
+          onBack={() => setView("home")}
+          onDelete={deleteWriting}
+          onOpen={openReading}
+          onRetry={retryNotebookLoad}
+          onToggleVisibility={toggleWritingVisibility}
+          writings={myWritings}
         />
       )}
 
       {view === "reading" && selectedWriting && (
         <ReadingView
-          writing={selectedWriting}
-          phase={phases[selectedWriting.fase]}
+          isOwner={selectedWriting.userId === session?.user?.id}
+          isUpdating={busyWritingId === selectedWriting.id}
           onBack={() => setView(returnView)}
+          onDelete={deleteWriting}
+          onSignIn={openSignIn}
+          onToggleVisibility={toggleWritingVisibility}
+          phase={phases[selectedWriting.fase]}
+          session={session}
+          writing={selectedWriting}
         />
       )}
 
-      {view === "writing" && (
+      {view === "writing" && session && (
         <WritingSheet
           activePhase={activePhase}
           onBack={() => setView(returnView)}
           onPhaseChange={setActivePhase}
           onPublish={publishWriting}
+          session={session}
         />
       )}
 
@@ -86,7 +447,7 @@ function App() {
           <PhaseTabs activePhase={activePhase} onChange={setActivePhase} />
 
           <section className="phase-intro mb-8 mt-6 rounded-2xl border px-5 py-5">
-            <p className="mb-3 font-ui text-[10px] uppercase tracking-[0.2em] opacity-60">
+            <p className="font-ui mb-3 text-[10px] uppercase tracking-[0.2em] opacity-60">
               Invito alla scrittura
             </p>
             <p className="font-literary text-[15px] leading-7 text-[var(--text)]">
@@ -99,7 +460,7 @@ function App() {
               <p className="font-ui text-[10px] uppercase tracking-[0.2em] opacity-50">
                 Il quaderno
               </p>
-              <h1 className="mt-1 font-display text-xl">{activePhase}</h1>
+              <h1 className="font-display mt-1 text-xl">{activePhase}</h1>
             </div>
             <span className="font-ui text-xs opacity-50">
               {visibleWritings.length}{" "}
@@ -107,30 +468,52 @@ function App() {
             </span>
           </div>
 
-          <section
-            aria-label={`Scritti della fase ${activePhase}`}
-            className="space-y-3"
-          >
-            {visibleWritings.map((writing, index) => (
-              <WritingCard
-                index={index}
-                key={writing.id}
-                onClick={() => openReading(writing)}
-                writing={writing}
-              />
-            ))}
-          </section>
-
-          {visibleWritings.length === 0 && (
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center">
-              <p className="font-literary text-sm opacity-70">
-                Questo spazio attende le tue parole.
-              </p>
+          {feedError ? (
+            <div
+              className="font-ui rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-4 text-xs leading-5 text-red-200"
+              role="alert"
+            >
+              <p>{feedError}</p>
+              <button
+                className="mt-2 underline underline-offset-2"
+                onClick={loadPublicWritings}
+                type="button"
+              >
+                Riprova
+              </button>
             </div>
+          ) : isLoadingPublic ? (
+            <p
+              aria-live="polite"
+              className="font-literary py-8 text-center text-sm opacity-55"
+            >
+              Le stanze si stanno aprendo...
+            </p>
+          ) : (
+            <section
+              aria-label={`Scritti pubblici della fase ${activePhase}`}
+              className="space-y-3"
+            >
+              {visibleWritings.map((writing, index) => (
+                <WritingCard
+                  index={index}
+                  key={writing.id}
+                  onClick={() => openReading(writing)}
+                  writing={writing}
+                />
+              ))}
+              {visibleWritings.length === 0 && (
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center">
+                  <p className="font-literary text-sm opacity-70">
+                    Questa stanza attende le tue parole.
+                  </p>
+                </div>
+              )}
+            </section>
           )}
 
           <button
-            className="write-button fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full px-6 py-3.5 font-ui text-sm font-medium shadow-lg transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="write-button font-ui fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium shadow-lg transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
             onClick={openWriting}
             type="button"
           >

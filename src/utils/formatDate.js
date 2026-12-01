@@ -6,5 +6,6 @@ const italianDate = new Intl.DateTimeFormat("it-IT", {
 });
 
 export function formatDate(date) {
-  return italianDate.format(new Date(`${date}T00:00:00Z`));
+  const timestamp = date.length === 10 ? `${date}T00:00:00Z` : date;
+  return italianDate.format(new Date(timestamp));
 }

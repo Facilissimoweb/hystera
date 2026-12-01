@@ -80,6 +80,19 @@ This template will continue to evolve to better meet diverse needs. Feel free to
    yarn install
    ```
 
+### Supabase setup
+
+The browser uses the project's Supabase URL and publishable key from `.env`
+(both can also be supplied as Vite environment variables). Never put a
+`service_role` or secret key in a `VITE_` variable.
+
+Before using the app, open the Supabase SQL Editor and run
+[`supabase/migrations/20261201100300_create_writings_and_dialogues.sql`](./supabase/migrations/20261201100300_create_writings_and_dialogues.sql).
+It creates the writings and dialogues tables, enables row-level security, and
+adds the six public example writings. Authenticated email sign-ups may require
+email confirmation; allow the local app origin and the deployed site URL in
+Supabase Auth's URL configuration.
+
 ### Running the Development Server
 
 To start the development server, run:
