@@ -38,7 +38,7 @@ button {
   --surface: #18181b;
   --border: #27272a;
   --text: #e4e4e7;
-  --accent: #c9a96e;
+  --accent: #ffbd59;
   --button-text: #0f0f11;
   background-color: var(--page);
   color: var(--text);
@@ -67,7 +67,7 @@ button {
   --surface: #1d1b1b;
   --border: #34302e;
   --text: #eae6df;
-  --accent: #c9a96e;
+  --accent: #ffbd59;
   --button-text: #121113;
 }
 
