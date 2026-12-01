@@ -20,10 +20,12 @@ function SiteHeader({
           onClick={onHome}
           type="button"
         >
-          <span className="font-display block text-lg leading-6 tracking-[0.16em]">
-            HYSTERA
-          </span>
-          <span className="font-ui mt-0.5 block text-[9px] uppercase leading-3 tracking-[0.17em] opacity-50">
+          <img
+            alt=""
+            className="block h-9 w-28 object-contain object-left"
+            src="/images/hystera-logo.webp"
+          />
+          <span className="font-ui block text-[9px] uppercase leading-3 tracking-[0.17em] opacity-50">
             Scrittura alchemica
           </span>
         </button>
