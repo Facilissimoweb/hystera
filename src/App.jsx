@@ -16,11 +16,73 @@ import { supabase } from "./lib/supabase.js";
 import { mapWritingRow } from "./lib/writings.js";
 
 const COOKIE_NOTICE_STORAGE_KEY = "hystera-cookie-notice-acknowledged-v1";
+const PROFILE_AVATAR_BUCKET = "profile-avatars";
+const MAX_PROFILE_AVATAR_SIZE = 1024 * 1024;
+const PROFILE_AVATAR_FORMATS = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function mapProfileRow(row) {
+  const avatarPath = row?.avatar_path || "";
+  const avatarUrl = avatarPath
+    ? supabase.storage.from(PROFILE_AVATAR_BUCKET).getPublicUrl(avatarPath)
+        .data.publicUrl
+    : "";
+
+  return {
+    id: row?.id || "",
+    avatarPath,
+    avatarUrl,
+    substackUrl: row?.substack_url || "",
+  };
+}
+
+function normalizeSubstackUrl(value) {
+  const trimmedValue = value.trim();
+  if (!trimmedValue) return null;
+
+  let url;
+  try {
+    url = new URL(trimmedValue);
+  } catch {
+    throw new Error("Inserisci un link Substack valido.");
+  }
+
+  const hostname = url.hostname.toLowerCase();
+  if (
+    url.protocol !== "https:" ||
+    (hostname !== "substack.com" && !hostname.endsWith(".substack.com")) ||
+    url.port ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error("Usa un indirizzo HTTPS del dominio substack.com.");
+  }
+
+  url.search = "";
+  url.hash = "";
+  return url.href;
+}
+
+async function loadProfilesById(userIds) {
+  if (userIds.length === 0) return new Map();
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, substack_url, avatar_path")
+    .in("id", userIds);
+
+  if (error) throw error;
+  return new Map(data.map((row) => [row.id, mapProfileRow(row)]));
+}
 
 function App() {
   const [activePhase, setActivePhase] = useState("Nigredo");
   const [publicWritings, setPublicWritings] = useState([]);
   const [myWritings, setMyWritings] = useState([]);
+  const [profile, setProfile] = useState(mapProfileRow(null));
   const [selectedWriting, setSelectedWriting] = useState(null);
   const [session, setSession] = useState(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
@@ -31,6 +93,8 @@ function App() {
   const [appError, setAppError] = useState("");
   const [busyWritingId, setBusyWritingId] = useState("");
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [view, setView] = useState("home");
   const [returnView, setReturnView] = useState("home");
   const [authIntent, setAuthIntent] = useState("");
@@ -60,7 +124,10 @@ function App() {
       receivedAuthEvent = true;
       setSession(nextSession);
       setIsLoadingSession(false);
-      if (!nextSession) setMyWritings([]);
+      if (!nextSession) {
+        setMyWritings([]);
+        setProfile(mapProfileRow(null));
+      }
     });
 
     supabase.auth
@@ -102,7 +169,12 @@ function App() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setPublicWritings(data.map(mapWritingRow));
+      const profilesById = await loadProfilesById(
+        [...new Set(data.map((row) => row.user_id).filter(Boolean))],
+      );
+      setPublicWritings(
+        data.map((row) => mapWritingRow(row, profilesById.get(row.user_id))),
+      );
     } catch (error) {
       setFeedError(
         getErrorMessage(
@@ -123,16 +195,29 @@ function App() {
     setNotebookError("");
 
     try {
-      const { data, error } = await supabase
-        .from("writings")
-        .select(
-          "id, user_id, author_name, phase, title, content, is_public, created_at",
-        )
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
+      const [writingsResult, profileResult] = await Promise.all([
+        supabase
+          .from("writings")
+          .select(
+            "id, user_id, author_name, phase, title, content, is_public, created_at",
+          )
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("profiles")
+          .select("id, substack_url, avatar_path")
+          .eq("id", userId)
+          .maybeSingle(),
+      ]);
 
-      if (error) throw error;
-      setMyWritings(data.map(mapWritingRow));
+      if (writingsResult.error) throw writingsResult.error;
+      if (profileResult.error) throw profileResult.error;
+
+      const nextProfile = mapProfileRow(profileResult.data);
+      setProfile(nextProfile);
+      setMyWritings(
+        writingsResult.data.map((row) => mapWritingRow(row, nextProfile)),
+      );
     } catch (error) {
       setNotebookError(
         getErrorMessage(
@@ -263,7 +348,7 @@ function App() {
 
       if (error) throw error;
 
-      const savedWriting = mapWritingRow(data);
+      const savedWriting = mapWritingRow(data, profile);
       setMyWritings((currentWritings) => [
         savedWriting,
         ...currentWritings.filter((item) => item.id !== savedWriting.id),
@@ -307,7 +392,7 @@ function App() {
         .single();
 
       if (error) throw error;
-      const updatedWriting = mapWritingRow(data);
+      const updatedWriting = mapWritingRow(data, profile);
 
       setMyWritings((currentWritings) =>
         currentWritings.map((item) =>
@@ -335,6 +420,138 @@ function App() {
       );
     } finally {
       setBusyWritingId("");
+    }
+  }
+
+  function applyProfileToWritings(nextProfile) {
+    const updateWritingProfile = (writing) =>
+      writing.userId === nextProfile.id
+        ? {
+            ...writing,
+            avatarUrl: nextProfile.avatarUrl,
+            substackUrl: nextProfile.substackUrl,
+          }
+        : writing;
+
+    setMyWritings((currentWritings) =>
+      currentWritings.map(updateWritingProfile),
+    );
+    setPublicWritings((currentWritings) =>
+      currentWritings.map(updateWritingProfile),
+    );
+    setSelectedWriting((currentWriting) =>
+      currentWriting ? updateWritingProfile(currentWriting) : currentWriting,
+    );
+  }
+
+  async function saveProfile(substackUrl) {
+    const userId = session?.user?.id;
+    if (!userId) throw new Error("Accedi per modificare il profilo.");
+
+    setIsSavingProfile(true);
+    setAppError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .upsert({
+          id: userId,
+          substack_url: normalizeSubstackUrl(substackUrl),
+          avatar_path: profile.avatarPath || null,
+        })
+        .select("id, substack_url, avatar_path")
+        .single();
+
+      if (error) throw error;
+
+      const nextProfile = mapProfileRow(data);
+      setProfile(nextProfile);
+      applyProfileToWritings(nextProfile);
+    } catch (error) {
+      throw new Error(
+        getErrorMessage(error, "Non è stato possibile salvare il profilo."),
+      );
+    } finally {
+      setIsSavingProfile(false);
+    }
+  }
+
+  async function uploadProfileAvatar(file) {
+    const userId = session?.user?.id;
+    if (!userId) throw new Error("Accedi per modificare il profilo.");
+
+    const extension = PROFILE_AVATAR_FORMATS[file.type];
+    if (!extension) {
+      throw new Error("Scegli un’immagine JPEG, PNG o WebP.");
+    }
+    if (file.size === 0 || file.size > MAX_PROFILE_AVATAR_SIZE) {
+      throw new Error("L’immagine deve pesare al massimo 1 MB.");
+    }
+
+    const avatarId = window.crypto?.randomUUID?.();
+    if (!avatarId) {
+      throw new Error("Il browser non supporta il caricamento sicuro delle immagini.");
+    }
+
+    setIsUploadingAvatar(true);
+    setAppError("");
+
+    const oldAvatarPath = profile.avatarPath;
+    const avatarPath = `${userId}/${avatarId}.${extension}`;
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(PROFILE_AVATAR_BUCKET)
+        .upload(avatarPath, file, {
+          cacheControl: "3600",
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .upsert({
+          id: userId,
+          substack_url: profile.substackUrl || null,
+          avatar_path: avatarPath,
+        })
+        .select("id, substack_url, avatar_path")
+        .single();
+
+      if (error) {
+        const { error: cleanupError } = await supabase.storage
+          .from(PROFILE_AVATAR_BUCKET)
+          .remove([avatarPath]);
+        if (cleanupError) {
+          throw new Error(
+            `${getErrorMessage(error, "Non è stato possibile salvare il profilo.")} L’immagine caricata non è stata rimossa: ${cleanupError.message}`,
+          );
+        }
+        throw error;
+      }
+
+      const nextProfile = mapProfileRow(data);
+      setProfile(nextProfile);
+      applyProfileToWritings(nextProfile);
+
+      if (oldAvatarPath) {
+        const { error: removeError } = await supabase.storage
+          .from(PROFILE_AVATAR_BUCKET)
+          .remove([oldAvatarPath]);
+        if (removeError) {
+          throw new Error(
+            `Immagine aggiornata, ma non è stato possibile rimuovere quella precedente: ${removeError.message}`,
+          );
+        }
+      }
+    } catch (error) {
+      throw new Error(
+        getErrorMessage(error, "Non è stato possibile caricare l’immagine."),
+      );
+    } finally {
+      setIsUploadingAvatar(false);
     }
   }
 
@@ -386,6 +603,7 @@ function App() {
       setSelectedWriting(null);
       setSession(null);
       setMyWritings([]);
+      setProfile(mapProfileRow(null));
       setView("home");
     } catch (error) {
       setAppError(
@@ -410,12 +628,52 @@ function App() {
     setAppError("");
 
     try {
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("avatar_path")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+
+      const avatarPath = profileData?.avatar_path;
+      if (avatarPath) {
+        const { error: avatarError } = await supabase.storage
+          .from(PROFILE_AVATAR_BUCKET)
+          .remove([avatarPath]);
+        if (avatarError) {
+          throw new Error(
+            `Non è stato possibile rimuovere l’immagine profilo: ${avatarError.message}`,
+          );
+        }
+      }
+
       const { error } = await supabase.rpc("delete_current_user");
-      if (error) throw error;
+      if (error) {
+        if (avatarPath) {
+          const { error: profileUpdateError } = await supabase
+            .from("profiles")
+            .update({ avatar_path: null })
+            .eq("id", userId);
+
+          if (profileUpdateError) {
+            throw new Error(
+              `${getErrorMessage(error, "Non è stato possibile eliminare l’account.")} L’immagine è stata rimossa, ma il profilo non è stato aggiornato: ${profileUpdateError.message}`,
+            );
+          }
+          setProfile((currentProfile) => ({
+            ...currentProfile,
+            avatarPath: "",
+            avatarUrl: "",
+          }));
+        }
+        throw error;
+      }
 
       setSelectedWriting(null);
       setSession(null);
       setMyWritings([]);
+      setProfile(mapProfileRow(null));
       setPublicWritings((currentWritings) =>
         currentWritings.filter((writing) => writing.userId !== userId),
       );
@@ -500,12 +758,17 @@ function App() {
           error={notebookError}
           isDeletingAccount={isDeletingAccount}
           isLoading={isLoadingNotebook}
+          isSavingProfile={isSavingProfile}
+          isUploadingAvatar={isUploadingAvatar}
           onBack={() => setView("home")}
           onDeleteAccount={deleteAccount}
           onDelete={deleteWriting}
           onOpen={openReading}
           onRetry={retryNotebookLoad}
+          onSaveProfile={saveProfile}
           onToggleVisibility={toggleWritingVisibility}
+          onUploadAvatar={uploadProfileAvatar}
+          profile={profile}
           writings={myWritings}
         />
       )}

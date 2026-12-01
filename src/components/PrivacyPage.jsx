@@ -65,6 +65,11 @@ function PrivacyPage({ onBack }) {
               gestite dal servizio di autenticazione e pseudonimo facoltativo.
             </li>
             <li>
+              Se scegli di completarli, il link al profilo Substack e
+              l’immagine avatar sono pubblici e possono comparire accanto ai
+              tuoi scritti pubblici.
+            </li>
+            <li>
               Per il Quaderno: fase, titolo e contenuto degli scritti, data di
               creazione e scelta di visibilità (pubblico o privato).
             </li>
@@ -88,8 +93,10 @@ function PrivacyPage({ onBack }) {
             dell’account che li ha creati. Gli scritti pubblici e le relative
             Risonanze sono visibili a chiunque visiti il sito; il loro contenuto
             potrebbe essere copiato o reso accessibile da terzi. L’email
-            dell’account non viene mostrata accanto agli scritti. Puoi eliminare
-            i tuoi scritti e le tue Risonanze dall’app.
+            dell’account non viene mostrata accanto agli scritti. Se aggiungi
+            un link Substack o un avatar al profilo, questi saranno visibili
+            accanto agli scritti pubblici. Puoi eliminare i tuoi scritti e le
+            tue Risonanze dall’app.
           </p>
         </section>
 
@@ -112,13 +119,17 @@ function PrivacyPage({ onBack }) {
         <section>
           <h2 className="font-display text-lg">Servizi esterni</h2>
           <p className="font-literary mt-2 text-sm leading-7 opacity-75">
-            L’app usa Supabase per autenticazione e database e Vercel per
-            l’hosting. I font Cinzel, Lora e Plus Jakarta Sans sono richiesti a
-            Google Fonts: il browser contatta i server di Google e comunica i
-            normali dati tecnici della connessione. Le aree geografiche di
-            trattamento, i tempi di conservazione dei log e gli eventuali
-            trasferimenti internazionali devono essere verificati nelle
-            impostazioni e nei termini dei fornitori.
+            L’app usa Supabase per autenticazione, database e archiviazione
+            delle immagini profilo e Vercel per l’hosting. Il link Substack è
+            soltanto un collegamento pubblico: non vengono richieste credenziali
+            Substack né sincronizzati contenuti. Se lo apri, Substack tratta i
+            dati secondo la propria informativa. I font Cinzel, Lora e Plus
+            Jakarta Sans sono richiesti a Google Fonts: il browser contatta i
+            server di Google e comunica i normali dati tecnici della
+            connessione. Le aree geografiche di trattamento, i tempi di
+            conservazione dei log e gli eventuali trasferimenti internazionali
+            devono essere verificati nelle impostazioni e nei termini dei
+            fornitori.
           </p>
           <div className="font-ui mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px]">
             <a

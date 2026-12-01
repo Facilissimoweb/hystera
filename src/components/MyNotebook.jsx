@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { ArrowLeft, BookOpen, Eye, EyeOff, Trash2 } from "lucide-react";
 
@@ -6,14 +7,57 @@ function MyNotebook({
   busyWritingId,
   isDeletingAccount,
   isLoading,
+  isSavingProfile,
+  isUploadingAvatar,
   onBack,
   onDeleteAccount,
   onDelete,
   onOpen,
   onRetry,
+  onSaveProfile,
   onToggleVisibility,
+  onUploadAvatar,
+  profile,
   writings,
 }) {
+  const [substackUrl, setSubstackUrl] = useState(profile.substackUrl);
+  const [profileMessage, setProfileMessage] = useState("");
+  const [profileMessageIsError, setProfileMessageIsError] = useState(false);
+
+  useEffect(() => {
+    setSubstackUrl(profile.substackUrl);
+  }, [profile.substackUrl]);
+
+  async function handleProfileSave(event) {
+    event.preventDefault();
+    setProfileMessage("");
+    setProfileMessageIsError(false);
+    try {
+      await onSaveProfile(substackUrl);
+      setProfileMessage("Profilo aggiornato.");
+    } catch (saveError) {
+      setProfileMessage(saveError.message);
+      setProfileMessageIsError(true);
+    }
+  }
+
+  async function handleAvatarUpload(event) {
+    const [file] = event.target.files || [];
+    if (!file) return;
+
+    setProfileMessage("");
+    setProfileMessageIsError(false);
+    try {
+      await onUploadAvatar(file);
+      setProfileMessage("Immagine profilo aggiornata.");
+    } catch (uploadError) {
+      setProfileMessage(uploadError.message);
+      setProfileMessageIsError(true);
+    } finally {
+      event.target.value = "";
+    }
+  }
+
   return (
     <section className="mx-auto min-h-screen max-w-md px-5 pb-12 pt-6">
       <button
@@ -37,6 +81,96 @@ function MyNotebook({
         </p>
         <h1 className="font-display text-3xl">Il mio Quaderno</h1>
       </header>
+
+      <section className="mb-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+        <p className="font-ui text-[10px] uppercase tracking-[0.18em] text-[var(--accent)]">
+          Profilo pubblico
+        </p>
+        <p className="font-literary mt-2 text-xs leading-5 opacity-65">
+          Il link Substack e l’avatar, se aggiunti, compaiono accanto ai tuoi
+          scritti pubblici.
+        </p>
+
+        <div className="mt-4 flex items-center gap-3">
+          {profile.avatarUrl ? (
+            <img
+              alt=""
+              className="h-12 w-12 rounded-full border border-[var(--border)] object-cover"
+              src={profile.avatarUrl}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="h-12 w-12 rounded-full border border-[var(--border)] bg-[var(--page)]"
+            />
+          )}
+          <label className="font-ui min-w-0 flex-1 text-[10px]">
+            <span className="mb-1 block opacity-65">Immagine profilo</span>
+            <input
+              accept="image/jpeg,image/png,image/webp"
+              className="block w-full text-[10px] file:mr-2 file:rounded-full file:border-0 file:bg-[var(--page)] file:px-3 file:py-2 file:text-[10px] file:text-[var(--text)]"
+              disabled={
+                isLoading ||
+                isSavingProfile ||
+                isDeletingAccount ||
+                isUploadingAvatar
+              }
+              onChange={handleAvatarUpload}
+              type="file"
+            />
+          </label>
+        </div>
+        <p className="font-ui mt-2 text-[10px] opacity-45">
+          JPEG, PNG o WebP · massimo 1 MB
+        </p>
+
+        <form className="mt-5" onSubmit={handleProfileSave}>
+          <label
+            className="font-ui mb-2 block text-[10px] opacity-65"
+            htmlFor="substack-profile-url"
+          >
+            Link al profilo Substack
+          </label>
+          <input
+            autoComplete="url"
+            className="font-ui w-full rounded-xl border border-[var(--border)] bg-[var(--page)] px-3 py-2.5 text-xs outline-none transition focus:border-[var(--accent)] disabled:opacity-50"
+            disabled={
+              isLoading ||
+              isSavingProfile ||
+              isDeletingAccount ||
+              isUploadingAvatar
+            }
+            id="substack-profile-url"
+            maxLength={2048}
+            onChange={(event) => setSubstackUrl(event.target.value)}
+            placeholder="https://nome.substack.com"
+            type="url"
+            value={substackUrl}
+          />
+          <button
+            className="font-ui mt-3 rounded-full border border-[var(--border)] px-4 py-2 text-[10px] transition hover:border-[var(--accent)] disabled:cursor-wait disabled:opacity-50"
+            disabled={
+              isLoading ||
+              isSavingProfile ||
+              isDeletingAccount ||
+              isUploadingAvatar
+            }
+            type="submit"
+          >
+            {isSavingProfile ? "Salvataggio..." : "Salva profilo"}
+          </button>
+        </form>
+        {profileMessage && (
+          <p
+            className={`font-ui mt-3 text-[10px] leading-4 ${
+              profileMessageIsError ? "text-red-300" : "opacity-60"
+            }`}
+            role={profileMessageIsError ? "alert" : "status"}
+          >
+            {profileMessage}
+          </p>
+        )}
+      </section>
 
       {error && (
         <div
@@ -156,12 +290,22 @@ MyNotebook.propTypes = {
   error: PropTypes.string,
   isDeletingAccount: PropTypes.bool.isRequired,
   isLoading: PropTypes.bool.isRequired,
+  isSavingProfile: PropTypes.bool.isRequired,
+  isUploadingAvatar: PropTypes.bool.isRequired,
   onBack: PropTypes.func.isRequired,
   onDeleteAccount: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
   onOpen: PropTypes.func.isRequired,
   onRetry: PropTypes.func.isRequired,
+  onSaveProfile: PropTypes.func.isRequired,
   onToggleVisibility: PropTypes.func.isRequired,
+  onUploadAvatar: PropTypes.func.isRequired,
+  profile: PropTypes.shape({
+    avatarPath: PropTypes.string,
+    avatarUrl: PropTypes.string,
+    id: PropTypes.string,
+    substackUrl: PropTypes.string,
+  }).isRequired,
   writings: PropTypes.arrayOf(writingShape).isRequired,
 };
 

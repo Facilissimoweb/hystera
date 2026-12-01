@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Eye, EyeOff, Trash2 } from "lucide-react";
 import PropTypes from "prop-types";
 import DialogueSection from "./DialogueSection.jsx";
 import { formatDate } from "../utils/formatDate.js";
@@ -34,7 +34,26 @@ function ReadingView({
         <h1 className="font-display text-3xl leading-tight">
           {writing.titolo}
         </h1>
-        <p className="font-ui mt-4 text-sm opacity-60">di {writing.autore}</p>
+        <div className="font-ui mt-4 flex flex-wrap items-center gap-3 text-sm opacity-60">
+          {writing.avatarUrl && (
+            <img
+              alt=""
+              className="h-9 w-9 rounded-full object-cover"
+              src={writing.avatarUrl}
+            />
+          )}
+          <span>di {writing.autore}</span>
+          {writing.substackUrl && (
+            <a
+              className="inline-flex items-center gap-1 text-[var(--accent)] underline underline-offset-2"
+              href={writing.substackUrl}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Substack <ArrowUpRight aria-hidden="true" size={13} />
+            </a>
+          )}
+        </div>
         <div className="mt-4 flex items-center justify-between gap-3">
           <span
             className={`font-ui rounded-full border px-2.5 py-1 text-[9px] uppercase tracking-[0.12em] ${
@@ -106,11 +125,13 @@ ReadingView.propTypes = {
   onToggleVisibility: PropTypes.func.isRequired,
   writing: PropTypes.shape({
     autore: PropTypes.string.isRequired,
+    avatarUrl: PropTypes.string,
     contenuto: PropTypes.arrayOf(PropTypes.string).isRequired,
     data: PropTypes.string.isRequired,
     fase: PropTypes.string.isRequired,
     id: PropTypes.string.isRequired,
     isPublic: PropTypes.bool.isRequired,
+    substackUrl: PropTypes.string,
     titolo: PropTypes.string.isRequired,
   }).isRequired,
   phase: PropTypes.shape({ prompt: PropTypes.string.isRequired }).isRequired,

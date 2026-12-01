@@ -100,6 +100,9 @@ in order:
 2. [`supabase/migrations/20261201163500_allow_self_service_account_deletion.sql`](./supabase/migrations/20261201163500_allow_self_service_account_deletion.sql)
    enables authenticated users to delete only their own account and cascaded
    writings/dialogues. It does not expose a service-role key to the browser.
+3. [`supabase/migrations/20261201171500_create_public_profiles_and_avatars.sql`](./supabase/migrations/20261201171500_create_public_profiles_and_avatars.sql)
+   creates public profile fields for a Substack URL and avatar, with owner-only
+   profile editing and a public avatar bucket limited to 1 MB image files.
 
 Authenticated email sign-ups may require email confirmation; allow the local
 app origin and the deployed site URL in Supabase Auth's URL configuration.

@@ -4,7 +4,7 @@ const phaseNames = {
   rubedo: "Rubedo",
 };
 
-export function mapWritingRow(row) {
+export function mapWritingRow(row, profile = null) {
   return {
     id: row.id,
     titolo: row.title,
@@ -18,6 +18,8 @@ export function mapWritingRow(row) {
     createdAt: row.created_at,
     isPublic: row.is_public,
     userId: row.user_id,
+    avatarUrl: profile?.avatarUrl || "",
+    substackUrl: profile?.substackUrl || "",
   };
 }
 
