@@ -2,7 +2,62 @@ import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { ArrowRight, Feather } from "lucide-react";
 import { phaseNames } from "../data/writings.js";
+import HomeImageBanner from "./HomeImageBanner.jsx";
 import WritingCard from "./WritingCard.jsx";
+
+const homePhotoBanners = [
+  {
+    label: "Ritratti delle soglie",
+    photos: [
+      {
+        src: "/images/home/nigredo-mask.jpg",
+        alt: "Ritratto di una persona con mascherina, in una fotografia d'epoca",
+      },
+      {
+        src: "/images/home/broken-reflection.jpg",
+        alt: "Volto riflesso in uno specchio incrinato",
+      },
+      {
+        src: "/images/home/albedo-portrait.jpg",
+        alt: "Ritratto di un uomo anziano in toni seppia",
+      },
+    ],
+  },
+  {
+    label: "Immagini di rinascita",
+    photos: [
+      {
+        src: "/images/home/child-flower-crown.jpg",
+        alt: "Bambina sorridente con fiori tra i capelli",
+      },
+      {
+        src: "/images/home/portrait-with-flowers.jpg",
+        alt: "Donna con piccoli fiori davanti al viso",
+      },
+      {
+        src: "/images/home/autumn-child.jpg",
+        alt: "Bambino in un paesaggio autunnale",
+      },
+    ],
+  },
+  {
+    label: "Tracce da custodire",
+    photos: [
+      {
+        src: "/images/home/family-memory.jpg",
+        alt: "Composizione di vecchie fotografie di famiglia",
+      },
+      {
+        src: "/images/home/quiet-bedroom.jpg",
+        alt: "Letto sfatto all'alba con un albero visibile dalla finestra",
+      },
+      {
+        src: "/images/home/flowers-in-glass.jpg",
+        alt: "Fiori e sigarette custoditi in un barattolo di vetro",
+      },
+    ],
+  },
+];
 
 function HomePage({
   activePhase,
@@ -96,6 +151,8 @@ function HomePage({
         </div>
       </section>
 
+      <HomeImageBanner {...homePhotoBanners[0]} />
+
       <section className="border-t border-[var(--border)] py-8">
         <p className="font-ui mb-2 text-[10px] uppercase tracking-[0.2em] text-[var(--accent)]">
           Un piccolo rito
@@ -139,6 +196,8 @@ function HomePage({
           </li>
         </ol>
       </section>
+
+      <HomeImageBanner {...homePhotoBanners[1]} />
 
       <section className="border-t border-[var(--border)] py-8">
         <p className="font-ui mb-2 text-[10px] uppercase tracking-[0.2em] text-[var(--accent)]">
@@ -220,6 +279,8 @@ function HomePage({
           <ArrowRight aria-hidden="true" size={14} strokeWidth={1.6} />
         </button>
       </section>
+
+      <HomeImageBanner {...homePhotoBanners[2]} />
     </div>
   );
 }
