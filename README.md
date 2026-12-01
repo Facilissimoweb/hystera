@@ -93,6 +93,13 @@ adds the six public example writings. Authenticated email sign-ups may require
 email confirmation; allow the local app origin and the deployed site URL in
 Supabase Auth's URL configuration.
 
+### Privacy notice
+
+The app includes an informational cookie notice and an in-app privacy page.
+The privacy page is deliberately marked as a draft until the data controller,
+their location, and provider retention/transfer details have been confirmed.
+Complete those items before treating the notice as publication-ready.
+
 ### Running the Development Server
 
 To start the development server, run:

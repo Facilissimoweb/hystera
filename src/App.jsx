@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import AuthenticationPage from "./components/AuthenticationPage.jsx";
+import CookieNotice from "./components/CookieNotice.jsx";
 import HomePage from "./components/HomePage.jsx";
 import MyNotebook from "./components/MyNotebook.jsx";
 import PhaseTabs from "./components/PhaseTabs.jsx";
+import PrivacyPage from "./components/PrivacyPage.jsx";
 import ReadingView from "./components/ReadingView.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
 import WritingCard from "./components/WritingCard.jsx";
@@ -11,6 +13,8 @@ import { phases } from "./data/writings.js";
 import { getErrorMessage } from "./lib/errorMessage.js";
 import { supabase } from "./lib/supabase.js";
 import { mapWritingRow } from "./lib/writings.js";
+
+const COOKIE_NOTICE_STORAGE_KEY = "hystera-cookie-notice-acknowledged-v1";
 
 function App() {
   const [activePhase, setActivePhase] = useState("Nigredo");
@@ -28,6 +32,22 @@ function App() {
   const [view, setView] = useState("home");
   const [returnView, setReturnView] = useState("home");
   const [authIntent, setAuthIntent] = useState("");
+  const [isCookieNoticeOpen, setIsCookieNoticeOpen] = useState(false);
+  const [cookieNoticeStorageError, setCookieNoticeStorageError] = useState("");
+
+  useEffect(() => {
+    try {
+      setIsCookieNoticeOpen(
+        window.localStorage.getItem(COOKIE_NOTICE_STORAGE_KEY) !==
+          "acknowledged",
+      );
+    } catch {
+      setIsCookieNoticeOpen(true);
+      setCookieNoticeStorageError(
+        "Il browser non consente di ricordare la chiusura dell’avviso. Potrebbe ricomparire alla prossima visita.",
+      );
+    }
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -180,6 +200,23 @@ function App() {
     }
     setReturnView(view);
     setView("notebook");
+  }
+
+  function openPrivacy() {
+    if (view !== "privacy") setReturnView(view);
+    setView("privacy");
+  }
+
+  function acknowledgeCookieNotice() {
+    try {
+      window.localStorage.setItem(COOKIE_NOTICE_STORAGE_KEY, "acknowledged");
+      setIsCookieNoticeOpen(false);
+      setCookieNoticeStorageError("");
+    } catch {
+      setCookieNoticeStorageError(
+        "Il browser non consente di salvare la chiusura dell’avviso. Puoi chiuderlo per questa sessione; potrebbe ricomparire alla prossima visita.",
+      );
+    }
   }
 
   function handleAuthenticated(nextSession) {
@@ -442,6 +479,8 @@ function App() {
         />
       )}
 
+      {view === "privacy" && <PrivacyPage onBack={() => setView(returnView)} />}
+
       {view === "feed" && (
         <div className="mx-auto min-h-screen max-w-md px-5 pb-28">
           <PhaseTabs activePhase={activePhase} onChange={setActivePhase} />
@@ -524,6 +563,39 @@ function App() {
           </button>
         </div>
       )}
+      {view !== "privacy" && (
+        <footer className="mx-auto max-w-md border-t border-[var(--border)] px-5 pb-28 pt-6">
+          <p className="font-literary text-center text-xs leading-5 opacity-60">
+            HYSTERA è un progetto curato da M. Teresa Rogani ed Elena Angelini.
+          </p>
+          <nav
+            aria-label="Informazioni legali"
+            className="font-ui mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[10px]"
+          >
+            <button
+              className="underline underline-offset-4 opacity-65 transition hover:opacity-100"
+              onClick={openPrivacy}
+              type="button"
+            >
+              Privacy e cookie
+            </button>
+            <button
+              className="underline underline-offset-4 opacity-65 transition hover:opacity-100"
+              onClick={() => setIsCookieNoticeOpen(true)}
+              type="button"
+            >
+              Rivedi avviso cookie
+            </button>
+          </nav>
+        </footer>
+      )}
+      <CookieNotice
+        isOpen={isCookieNoticeOpen}
+        onAcknowledge={acknowledgeCookieNotice}
+        onCloseForSession={() => setIsCookieNoticeOpen(false)}
+        onOpenPrivacy={openPrivacy}
+        storageWarning={cookieNoticeStorageError}
+      />
     </main>
   );
 }

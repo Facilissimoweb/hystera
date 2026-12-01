@@ -108,6 +108,12 @@ button {
   color: var(--button-text);
 }
 
+.cookie-notice {
+  border-color: #34302e;
+  background-color: #1d1b1b;
+  color: #eae6df;
+}
+
 .writing-card {
   border-color: var(--border);
   animation: card-enter 350ms ease both;
