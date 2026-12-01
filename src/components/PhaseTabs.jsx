@@ -5,7 +5,7 @@ function PhaseTabs({ activePhase, onChange }) {
   return (
     <nav
       aria-label="Fasi alchemiche"
-      className="sticky top-0 z-10 -mx-5 border-y border-[var(--border)] bg-[var(--page)] px-5 py-2 transition-colors duration-300"
+      className="sticky top-[65px] z-10 -mx-5 border-y border-[var(--border)] bg-[var(--page)] px-5 py-2 transition-colors duration-300"
     >
       <div className="grid grid-cols-3 gap-1">
         {phaseNames.map((phase) => {

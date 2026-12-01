@@ -62,6 +62,19 @@ button {
   --button-text: #190f10;
 }
 
+.app-shell[data-home="true"] {
+  --page: #121113;
+  --surface: #1d1b1b;
+  --border: #34302e;
+  --text: #eae6df;
+  --accent: #c9a96e;
+  --button-text: #121113;
+}
+
+.site-header {
+  background-color: var(--page);
+}
+
 .font-display {
   font-family: "Cinzel", serif;
 }
