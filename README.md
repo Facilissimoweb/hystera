@@ -91,12 +91,18 @@ Set `VITE_SITE_URL` to the public app URL in production (for example
 development. Supabase **Authentication → URL Configuration** must allow the
 same URL in both the Site URL and Redirect URLs.
 
-Before using the app, open the Supabase SQL Editor and run
-[`supabase/migrations/20261201100300_create_writings_and_dialogues.sql`](./supabase/migrations/20261201100300_create_writings_and_dialogues.sql).
-It creates the writings and dialogues tables, enables row-level security, and
-adds the six public example writings. Authenticated email sign-ups may require
-email confirmation; allow the local app origin and the deployed site URL in
-Supabase Auth's URL configuration.
+Before using the app, open the Supabase SQL Editor and apply these migrations
+in order:
+
+1. [`supabase/migrations/20261201100300_create_writings_and_dialogues.sql`](./supabase/migrations/20261201100300_create_writings_and_dialogues.sql)
+   creates the writings and dialogues tables, enables row-level security, and
+   adds the six public example writings.
+2. [`supabase/migrations/20261201163500_allow_self_service_account_deletion.sql`](./supabase/migrations/20261201163500_allow_self_service_account_deletion.sql)
+   enables authenticated users to delete only their own account and cascaded
+   writings/dialogues. It does not expose a service-role key to the browser.
+
+Authenticated email sign-ups may require email confirmation; allow the local
+app origin and the deployed site URL in Supabase Auth's URL configuration.
 
 ### Privacy notice
 

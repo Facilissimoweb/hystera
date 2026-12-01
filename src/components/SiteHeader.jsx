@@ -1,16 +1,44 @@
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { ArrowRight, BookOpen, LogOut } from "lucide-react";
+import { BookOpen, LogOut, MoreVertical } from "lucide-react";
 
 function SiteHeader({
   isLoadingSession,
-  onExplore,
   onHome,
   onMyNotebook,
-  onSignIn,
+  onOpenCookieNotice,
+  onOpenPrivacy,
   onSignOut,
   session,
-  showAccountActions,
 }) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+
+    function closeOnOutsideClick(event) {
+      if (!menuRef.current?.contains(event.target)) setIsMenuOpen(false);
+    }
+
+    function closeOnEscape(event) {
+      if (event.key === "Escape") setIsMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isMenuOpen]);
+
+  function runMenuAction(action) {
+    setIsMenuOpen(false);
+    action();
+  }
+
   return (
     <header className="site-header sticky top-0 z-30 border-b border-[var(--border)] transition-colors duration-300">
       <div className="mx-auto flex min-h-[65px] max-w-md items-center justify-between px-5">
@@ -29,50 +57,66 @@ function SiteHeader({
             Scrittura alchemica
           </span>
         </button>
-        <nav
-          aria-label="Navigazione principale"
-          className="flex items-center gap-1"
-        >
+        <div className="site-menu-container" ref={menuRef}>
           <button
-            className="font-ui flex items-center gap-1 rounded-full px-1.5 py-2 text-[10px] transition hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-1.5 sm:px-2 sm:text-xs"
-            onClick={onExplore}
+            aria-controls="site-header-menu"
+            aria-expanded={isMenuOpen}
+            aria-label={isMenuOpen ? "Chiudi menu" : "Apri menu"}
+            className="site-menu-toggle"
+            onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
             type="button"
           >
-            Esplora
-            <ArrowRight aria-hidden="true" size={13} strokeWidth={1.6} />
+            <MoreVertical aria-hidden="true" size={21} strokeWidth={1.8} />
           </button>
-          {!isLoadingSession &&
-            showAccountActions &&
-            (session ? (
+          <nav
+            aria-label="Menu del sito"
+            className="site-menu"
+            hidden={!isMenuOpen}
+            id="site-header-menu"
+          >
+            <button
+              className="site-menu-item"
+              onClick={() => runMenuAction(onHome)}
+              type="button"
+            >
+              Home
+            </button>
+            {!isLoadingSession && session && (
               <>
                 <button
-                  className="font-ui flex items-center gap-1 rounded-full px-1.5 py-2 text-[10px] transition hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-1.5 sm:px-2 sm:text-xs"
-                  onClick={onMyNotebook}
+                  className="site-menu-item"
+                  onClick={() => runMenuAction(onMyNotebook)}
                   type="button"
                 >
-                  <BookOpen aria-hidden="true" size={13} strokeWidth={1.6} />
+                  <BookOpen aria-hidden="true" size={15} />
                   Il mio Quaderno
                 </button>
                 <button
-                  aria-label="Esci"
-                  className="rounded-full p-2 opacity-65 transition hover:text-[var(--accent)] hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  onClick={onSignOut}
-                  title="Esci"
+                  className="site-menu-item"
+                  onClick={() => runMenuAction(onSignOut)}
                   type="button"
                 >
-                  <LogOut aria-hidden="true" size={15} strokeWidth={1.6} />
+                  <LogOut aria-hidden="true" size={15} />
+                  Esci
                 </button>
               </>
-            ) : (
-              <button
-                className="font-ui rounded-full px-1.5 py-2 text-[10px] transition hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-2 sm:text-xs"
-                onClick={onSignIn}
-                type="button"
-              >
-                Accedi
-              </button>
-            ))}
-        </nav>
+            )}
+            <button
+              className="site-menu-item"
+              onClick={() => runMenuAction(onOpenPrivacy)}
+              type="button"
+            >
+              Privacy e cookie
+            </button>
+            <button
+              className="site-menu-item"
+              onClick={() => runMenuAction(onOpenCookieNotice)}
+              type="button"
+            >
+              Rivedi avviso cookie
+            </button>
+          </nav>
+        </div>
       </div>
     </header>
   );
@@ -80,13 +124,12 @@ function SiteHeader({
 
 SiteHeader.propTypes = {
   isLoadingSession: PropTypes.bool.isRequired,
-  onExplore: PropTypes.func.isRequired,
   onHome: PropTypes.func.isRequired,
   onMyNotebook: PropTypes.func.isRequired,
-  onSignIn: PropTypes.func.isRequired,
+  onOpenCookieNotice: PropTypes.func.isRequired,
+  onOpenPrivacy: PropTypes.func.isRequired,
   onSignOut: PropTypes.func.isRequired,
   session: PropTypes.object,
-  showAccountActions: PropTypes.bool.isRequired,
 };
 
 SiteHeader.defaultProps = {

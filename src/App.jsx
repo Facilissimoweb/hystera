@@ -6,6 +6,7 @@ import MyNotebook from "./components/MyNotebook.jsx";
 import PhaseTabs from "./components/PhaseTabs.jsx";
 import PrivacyPage from "./components/PrivacyPage.jsx";
 import ReadingView from "./components/ReadingView.jsx";
+import SiteFooterBar from "./components/SiteFooterBar.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
 import WritingCard from "./components/WritingCard.jsx";
 import WritingSheet from "./components/WritingSheet.jsx";
@@ -29,6 +30,7 @@ function App() {
   const [notebookError, setNotebookError] = useState("");
   const [appError, setAppError] = useState("");
   const [busyWritingId, setBusyWritingId] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [view, setView] = useState("home");
   const [returnView, setReturnView] = useState("home");
   const [authIntent, setAuthIntent] = useState("");
@@ -200,6 +202,14 @@ function App() {
     }
     setReturnView(view);
     setView("notebook");
+  }
+
+  function openAccount() {
+    if (session) {
+      openNotebook();
+    } else {
+      openSignIn();
+    }
   }
 
   function openPrivacy() {
@@ -384,6 +394,50 @@ function App() {
     }
   }
 
+  async function deleteAccount() {
+    const userId = session?.user?.id;
+    if (
+      !userId ||
+      isDeletingAccount ||
+      !window.confirm(
+        "Eliminare definitivamente il tuo account? Tutti i tuoi scritti e le tue risonanze saranno rimossi e non potranno essere recuperati.",
+      )
+    ) {
+      return;
+    }
+
+    setIsDeletingAccount(true);
+    setAppError("");
+
+    try {
+      const { error } = await supabase.rpc("delete_current_user");
+      if (error) throw error;
+
+      setSelectedWriting(null);
+      setSession(null);
+      setMyWritings([]);
+      setPublicWritings((currentWritings) =>
+        currentWritings.filter((writing) => writing.userId !== userId),
+      );
+      setView("home");
+
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: "local",
+      });
+      if (signOutError) {
+        setAppError(
+          "Account eliminato, ma non è stato possibile chiudere la sessione salvata. Ricarica la pagina per completare l’uscita.",
+        );
+      }
+    } catch (error) {
+      setAppError(
+        getErrorMessage(error, "Non è stato possibile eliminare l’account."),
+      );
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  }
+
   function retryNotebookLoad() {
     loadNotebook();
   }
@@ -392,20 +446,19 @@ function App() {
     <main
       className="app-shell min-h-screen transition-colors duration-300"
       data-home={view === "home"}
-      data-phase={activePhase}
+      data-phase={view === "privacy" ? "Nigredo" : activePhase}
     >
       <SiteHeader
         isLoadingSession={isLoadingSession}
-        onExplore={() => openFeed()}
         onHome={() => {
           setSelectedWriting(null);
           setView("home");
         }}
         onMyNotebook={openNotebook}
-        onSignIn={openSignIn}
+        onOpenCookieNotice={() => setIsCookieNoticeOpen(true)}
+        onOpenPrivacy={openPrivacy}
         onSignOut={signOut}
         session={session}
-        showAccountActions={view !== "auth"}
       />
 
       {appError && (
@@ -445,8 +498,10 @@ function App() {
         <MyNotebook
           busyWritingId={busyWritingId}
           error={notebookError}
+          isDeletingAccount={isDeletingAccount}
           isLoading={isLoadingNotebook}
           onBack={() => setView("home")}
+          onDeleteAccount={deleteAccount}
           onDelete={deleteWriting}
           onOpen={openReading}
           onRetry={retryNotebookLoad}
@@ -552,7 +607,7 @@ function App() {
           )}
 
           <button
-            className="write-button font-ui fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium shadow-lg transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="feed-write-button write-button font-ui fixed left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium shadow-lg transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
             onClick={openWriting}
             type="button"
           >
@@ -563,6 +618,12 @@ function App() {
           </button>
         </div>
       )}
+      <SiteFooterBar
+        isAuthenticationPage={view === "auth"}
+        isAuthenticated={Boolean(session)}
+        onAccount={openAccount}
+        onExplore={() => openFeed()}
+      />
       {view !== "privacy" && (
         <footer className="mx-auto max-w-md border-t border-[var(--border)] px-5 pb-28 pt-6">
           <p className="font-literary text-center text-xs leading-5 opacity-60">

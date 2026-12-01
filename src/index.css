@@ -42,6 +42,7 @@ button {
   --button-text: #0f0f11;
   background-color: var(--page);
   color: var(--text);
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 
 .app-shell[data-phase="Albedo"] {
@@ -73,6 +74,139 @@ button {
 
 .site-header {
   background-color: var(--page);
+}
+
+.site-menu-container {
+  position: relative;
+}
+
+.site-menu-toggle {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  transition:
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.site-menu-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.site-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 40;
+  width: min(16rem, calc(100vw - 2.5rem));
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--surface);
+  box-shadow: 0 16px 38px rgb(0 0 0 / 32%);
+}
+
+.site-menu-item {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  color: var(--text);
+  text-align: left;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.site-menu-item:hover {
+  background-color: var(--page);
+  color: var(--accent);
+}
+
+.site-footer-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 0.5rem 1.25rem calc(0.5rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background-color: var(--page);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 16%);
+}
+
+.site-footer-bar-inner {
+  display: grid;
+  max-width: 448px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-inline: auto;
+}
+
+.site-footer-button {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.65rem 0.75rem;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.75rem;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease;
+}
+
+.site-footer-button-primary {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--button-text);
+}
+
+.site-footer-button-primary:hover {
+  filter: brightness(1.08);
+}
+
+.site-footer-button-secondary {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+.site-footer-button-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.site-footer-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.feed-write-button {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.privacy-page {
+  --page: #121113;
+  --surface: #1d1b1b;
+  --border: #34302e;
+  --text: #eae6df;
+  --accent: #ffbd59;
+  --button-text: #121113;
+  background-color: var(--page);
+  color: var(--text);
 }
 
 .home-hero {
@@ -231,6 +365,9 @@ button {
 }
 
 .cookie-notice {
+  --accent: #ffbd59;
+  --button-text: #121113;
+  bottom: calc(4rem + env(safe-area-inset-bottom));
   border-color: #34302e;
   background-color: #1d1b1b;
   color: #eae6df;

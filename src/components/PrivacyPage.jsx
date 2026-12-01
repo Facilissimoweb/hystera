@@ -3,7 +3,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 
 function PrivacyPage({ onBack }) {
   return (
-    <article className="mx-auto min-h-screen max-w-md px-5 pb-12 pt-6">
+    <article className="privacy-page mx-auto min-h-screen max-w-md px-5 pb-12 pt-6">
       <button
         className="font-ui mb-8 flex items-center gap-2 rounded-full py-2 pr-3 text-xs opacity-65 transition hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
         onClick={onBack}
@@ -168,12 +168,12 @@ function PrivacyPage({ onBack }) {
             Conservazione e cancellazione
           </h2>
           <p className="font-literary mt-2 text-sm leading-7 opacity-75">
-            Puoi eliminare singoli scritti e Risonanze dall’app. Per chiedere la
-            cancellazione dell’account e dei dati associati, scrivi
-            all’indirizzo indicato sopra. I tempi tecnici di eliminazione e
-            quelli di conservazione di eventuali copie di sicurezza devono
-            essere confermati con i fornitori prima di finalizzare
-            l’informativa.
+            Puoi eliminare singoli scritti e Risonanze dall’app oppure
+            cancellare autonomamente l’account dal tuo Quaderno. La cancellazione
+            dell’account rimuove anche i contenuti a esso associati. I tempi
+            tecnici di eliminazione e quelli di conservazione di eventuali copie
+            di sicurezza devono essere confermati con i fornitori prima di
+            finalizzare l’informativa.
           </p>
         </section>
 

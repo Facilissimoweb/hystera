@@ -4,8 +4,10 @@ import { ArrowLeft, BookOpen, Eye, EyeOff, Trash2 } from "lucide-react";
 function MyNotebook({
   error,
   busyWritingId,
+  isDeletingAccount,
   isLoading,
   onBack,
+  onDeleteAccount,
   onDelete,
   onOpen,
   onRetry,
@@ -120,6 +122,23 @@ function MyNotebook({
           ))}
         </div>
       )}
+
+      <div className="mt-10 border-t border-red-400/20 pt-6">
+        <h2 className="font-display text-lg">Account</h2>
+        <p className="font-literary mt-2 text-xs leading-5 opacity-65">
+          Eliminando l’account rimuoverai definitivamente anche tutti i tuoi
+          scritti e le tue risonanze. Copia prima i contenuti che vuoi
+          conservare.
+        </p>
+        <button
+          className="font-ui mt-4 rounded-full border border-red-400/40 px-4 py-2.5 text-xs text-red-300 transition hover:bg-red-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-50"
+          disabled={isDeletingAccount}
+          onClick={onDeleteAccount}
+          type="button"
+        >
+          {isDeletingAccount ? "Eliminazione account..." : "Elimina il mio account"}
+        </button>
+      </div>
     </section>
   );
 }
@@ -135,8 +154,10 @@ const writingShape = PropTypes.shape({
 MyNotebook.propTypes = {
   busyWritingId: PropTypes.string,
   error: PropTypes.string,
+  isDeletingAccount: PropTypes.bool.isRequired,
   isLoading: PropTypes.bool.isRequired,
   onBack: PropTypes.func.isRequired,
+  onDeleteAccount: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
   onOpen: PropTypes.func.isRequired,
   onRetry: PropTypes.func.isRequired,
