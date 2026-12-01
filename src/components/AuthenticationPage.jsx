@@ -4,6 +4,10 @@ import { ArrowLeft, Feather } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { getErrorMessage } from "../lib/errorMessage.js";
 
+const emailRedirectUrl =
+  import.meta.env.VITE_SITE_URL?.replace(/\/+$/, "") ||
+  window.location.origin;
+
 function AuthenticationPage({ onBack, onAuthenticated }) {
   const [isRegistering, setIsRegistering] = useState(false);
   const [authorName, setAuthorName] = useState("");
@@ -26,7 +30,7 @@ function AuthenticationPage({ onBack, onAuthenticated }) {
           password,
           options: {
             data: { author_name: authorName.trim() || "Anonimo" },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: emailRedirectUrl,
           },
         });
 

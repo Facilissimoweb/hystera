@@ -86,6 +86,11 @@ The browser uses the project's Supabase URL and publishable key from `.env`
 (both can also be supplied as Vite environment variables). Never put a
 `service_role` or secret key in a `VITE_` variable.
 
+Set `VITE_SITE_URL` to the public app URL in production (for example
+`https://hystera-flax.vercel.app`) and keep `http://localhost:5173` for local
+development. Supabase **Authentication → URL Configuration** must allow the
+same URL in both the Site URL and Redirect URLs.
+
 Before using the app, open the Supabase SQL Editor and run
 [`supabase/migrations/20261201100300_create_writings_and_dialogues.sql`](./supabase/migrations/20261201100300_create_writings_and_dialogues.sql).
 It creates the writings and dialogues tables, enables row-level security, and

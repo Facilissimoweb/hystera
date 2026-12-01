@@ -75,6 +75,36 @@ button {
   background-color: var(--page);
 }
 
+.home-hero {
+  display: flex;
+  min-height: min(760px, calc(100svh - 4rem));
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-inline: -1.25rem;
+  padding: 2rem 1.25rem 3rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(18 17 19 / 68%) 0%,
+      rgb(18 17 19 / 72%) 28%,
+      rgb(18 17 19 / 88%) 52%,
+      #121113 100%
+    ),
+    url("/images/hystera-hero.png") 22% 30% / 155% auto no-repeat;
+}
+
+.home-hero-content {
+  width: 100%;
+  max-width: 448px;
+  margin-inline: auto;
+  text-shadow: 0 1px 14px rgb(0 0 0 / 35%);
+}
+
+.home-hero-secondary {
+  border-color: rgb(234 230 223 / 55%);
+  background-color: rgb(18 17 19 / 45%);
+}
+
 .font-display {
   font-family: "Cinzel", serif;
 }

@@ -21,39 +21,41 @@ function HomePage({
 
   return (
     <div className="mx-auto min-h-screen max-w-md px-5 pb-12">
-      <section className="pb-11 pt-12">
-        <div className="mb-5 flex items-center gap-2 text-[var(--accent)]">
-          <span className="h-px w-8 bg-current opacity-50" />
-          <Feather aria-hidden="true" size={14} strokeWidth={1.5} />
-          <span className="font-ui text-[10px] uppercase tracking-[0.2em]">
-            Uno spazio per attraversarsi
-          </span>
-        </div>
-        <h1 className="font-display max-w-sm text-[2rem] leading-[1.25] tracking-wide">
-          Dare voce a ciò che si trasforma.
-        </h1>
-        <p className="font-literary mt-5 max-w-sm text-sm leading-7 text-[var(--text)] opacity-75">
-          HYSTERA è un luogo di scrittura libera, lenta e senza giudizio. Un
-          invito a dare parola alle trasformazioni interiori, attraversando
-          Nigredo, Albedo e Rubedo. Qui si legge in silenzio: niente like,
-          classifiche o rumore.
-        </p>
-        <div className="mt-7 flex flex-col gap-3">
-          <button
-            className="write-button font-ui flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-            onClick={() => onExplore()}
-            type="button"
-          >
-            Esplora gli scritti
-            <ArrowRight aria-hidden="true" size={16} strokeWidth={1.6} />
-          </button>
-          <button
-            className="font-ui rounded-full border border-[var(--border)] px-5 py-3 text-sm transition hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-            onClick={onWrite}
-            type="button"
-          >
-            Scrivi ora
-          </button>
+      <section className="home-hero">
+        <div className="home-hero-content">
+          <div className="mb-5 flex items-center gap-2 text-[var(--accent)]">
+            <span className="h-px w-8 bg-current opacity-50" />
+            <Feather aria-hidden="true" size={14} strokeWidth={1.5} />
+            <span className="font-ui text-[10px] uppercase tracking-[0.2em]">
+              Uno spazio per attraversarsi
+            </span>
+          </div>
+          <h1 className="font-display max-w-sm text-[2rem] leading-[1.25] tracking-wide">
+            Dare voce a ciò che si trasforma.
+          </h1>
+          <p className="font-literary mt-5 max-w-sm text-sm leading-7 text-[var(--text)] opacity-90">
+            HYSTERA è un luogo di scrittura libera, lenta e senza giudizio. Un
+            invito a dare parola alle trasformazioni interiori, attraversando
+            Nigredo, Albedo e Rubedo. Qui si legge in silenzio: niente like,
+            classifiche o rumore.
+          </p>
+          <div className="mt-7 flex flex-col gap-3">
+            <button
+              className="write-button font-ui flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+              onClick={() => onExplore()}
+              type="button"
+            >
+              Esplora gli scritti
+              <ArrowRight aria-hidden="true" size={16} strokeWidth={1.6} />
+            </button>
+            <button
+              className="home-hero-secondary font-ui rounded-full border px-5 py-3 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+              onClick={onWrite}
+              type="button"
+            >
+              Scrivi ora
+            </button>
+          </div>
         </div>
       </section>
 
