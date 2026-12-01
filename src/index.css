@@ -76,24 +76,48 @@ button {
 }
 
 .home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   min-height: min(760px, calc(100svh - 4rem));
   flex-direction: column;
   justify-content: flex-end;
   margin-inline: -1.25rem;
   padding: 2rem 1.25rem 3rem;
-  background:
-    linear-gradient(
-      180deg,
-      rgb(18 17 19 / 68%) 0%,
-      rgb(18 17 19 / 72%) 28%,
-      rgb(18 17 19 / 88%) 52%,
-      #121113 100%
-    ),
-    url("/images/hystera-hero.png") 22% 30% / 155% auto no-repeat;
+  background-color: #121113;
+}
+
+.home-hero::before,
+.home-hero::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+.home-hero::before {
+  inset: -18% 0;
+  z-index: -2;
+  background: url("/images/hystera-hero.png") 40% 30% / 465% auto no-repeat;
+  transform: translate3d(0, var(--hero-parallax-offset, 0px), 0);
+  will-change: transform;
+}
+
+.home-hero::after {
+  background: linear-gradient(
+    180deg,
+    rgb(18 17 19 / 68%) 0%,
+    rgb(18 17 19 / 72%) 28%,
+    rgb(18 17 19 / 88%) 52%,
+    #121113 100%
+  );
 }
 
 .home-hero-content {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 448px;
   margin-inline: auto;

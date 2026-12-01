@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { ArrowRight, Feather } from "lucide-react";
 import { phaseNames } from "../data/writings.js";
@@ -18,10 +19,46 @@ function HomePage({
     .filter((writing) => writing.fase === activePhase)
     .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
     .slice(0, 2);
+  const heroRef = useRef(null);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (
+      !hero ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return undefined;
+    }
+
+    let animationFrame = 0;
+    const updateParallax = () => {
+      if (animationFrame) return;
+
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = 0;
+        const offset = Math.min(
+          120,
+          Math.max(0, -hero.getBoundingClientRect().top * 0.18),
+        );
+        hero.style.setProperty("--hero-parallax-offset", `${offset}px`);
+      });
+    };
+
+    updateParallax();
+    window.addEventListener("scroll", updateParallax, { passive: true });
+    window.addEventListener("resize", updateParallax);
+
+    return () => {
+      window.removeEventListener("scroll", updateParallax);
+      window.removeEventListener("resize", updateParallax);
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      hero.style.removeProperty("--hero-parallax-offset");
+    };
+  }, []);
 
   return (
     <div className="mx-auto min-h-screen max-w-md px-5 pb-12">
-      <section className="home-hero">
+      <section className="home-hero" ref={heroRef}>
         <div className="home-hero-content">
           <div className="mb-5 flex items-center gap-2 text-[var(--accent)]">
             <span className="h-px w-8 bg-current opacity-50" />
