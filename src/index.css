@@ -2,20 +2,122 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes gradient {
-    0% {
-        background-position: 0% 50%;
-    }
-    50% {
-        background-position: 100% 50%;
-    }
-    100% {
-        background-position: 0% 50%;
-    }
+:root {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
 }
 
-.gradient-bg {
-    background: linear-gradient(270deg, #1e3a8a, #9333ea, #f59e0b, #10b981);
-    background-size: 800% 800%;
-    animation: gradient 15s ease infinite;
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: #0f0f11;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  --page: #0f0f11;
+  --surface: #18181b;
+  --border: #27272a;
+  --text: #e4e4e7;
+  --accent: #c9a96e;
+  --button-text: #0f0f11;
+  background-color: var(--page);
+  color: var(--text);
+}
+
+.app-shell[data-phase="Albedo"] {
+  --page: #f8f7f4;
+  --surface: #ffffff;
+  --border: #e7e5e4;
+  --text: #1c1917;
+  --accent: #64748b;
+  --button-text: #ffffff;
+}
+
+.app-shell[data-phase="Rubedo"] {
+  --page: #190f10;
+  --surface: #241618;
+  --border: #3d2427;
+  --text: #f5ebe6;
+  --accent: #d95d39;
+  --button-text: #190f10;
+}
+
+.font-display {
+  font-family: "Cinzel", serif;
+}
+
+.font-literary {
+  font-family: "Lora", serif;
+}
+
+.font-ui {
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+.phase-intro {
+  border-color: var(--border);
+  background-color: var(--surface);
+}
+
+.form-field {
+  border-color: var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+.form-field::placeholder {
+  color: var(--text);
+  opacity: 0.38;
+}
+
+.write-button {
+  background-color: var(--accent);
+  color: var(--button-text);
+}
+
+.writing-card {
+  border-color: var(--border);
+  animation: card-enter 350ms ease both;
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
